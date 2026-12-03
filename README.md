@@ -13,7 +13,7 @@ flutter pub add infinite_listview_package
 
 ## Use
 
-```dart
+```
 InfiniteListView<Post>(
   fetchPage: (page) => api.fetchPosts(page: page),
   itemBuilder: (context, post, index) => ListTile(title: Text(post.title)),
@@ -29,7 +29,7 @@ Use `InfiniteGridView` the same way, with a `gridDelegate`.
 
 Every state has a builder. Skip the ones you do not need.
 
-```dart
+```
 InfiniteListView<Post>(
   fetchPage: api.fetchPosts,
   pageSize: 20,
@@ -44,26 +44,26 @@ InfiniteListView<Post>(
 )
 ```
 
-| Parameter                              | What it does                                         |
-|----------------------------------------|------------------------------------------------------|
-| `loadingBuilder`                       | First page is loading                                |
-| `emptyBuilder`                         | First page returned nothing                          |
-| `errorBuilder(context, error, retry)`  | First page failed                                    |
-| `pageLoadingBuilder`                   | Next page is loading                                 |
-| `pageErrorBuilder(context, error, retry)` | Next page failed, shown below the items           |
-| `endBuilder`                           | All pages loaded                                     |
-| `header`                               | Scrolls with the list, above the items               |
-| `itemKey`                              | Keeps item state when items move or are removed      |
-| `nextPageThreshold`                    | Items before the end that start the next load (5)    |
-| `pullToRefresh`                        | Pull down to reload (on)                             |
-| `scrollController`, `padding`, `physics`, `scrollDirection`, `reverse`, `shrinkWrap` | Same as `ListView` |
+| Parameter                                                                            | What it does                                      |
+|--------------------------------------------------------------------------------------|---------------------------------------------------|
+| `loadingBuilder`                                                                     | First page is loading                             |
+| `emptyBuilder`                                                                       | First page returned nothing                       |
+| `errorBuilder(context, error, retry)`                                                | First page failed                                 |
+| `pageLoadingBuilder`                                                                 | Next page is loading                              |
+| `pageErrorBuilder(context, error, retry)`                                            | Next page failed, shown below the items           |
+| `endBuilder`                                                                         | All pages loaded                                  |
+| `header`                                                                             | Scrolls with the list, above the items            |
+| `itemKey`                                                                            | Keeps item state when items move or are removed   |
+| `nextPageThreshold`                                                                  | Items before the end that start the next load (5) |
+| `pullToRefresh`                                                                      | Pull down to reload (on)                          |
+| `scrollController`, `padding`, `physics`, `scrollDirection`, `reverse`, `shrinkWrap` | Same as `ListView`                                |
 
 ## Control it from outside
 
 Create an `InfiniteListController` to refresh, reset, or edit the list. Keep it in a `State` and
 dispose it.
 
-```dart
+```
 final controller = InfiniteListController<Post>(fetchPage: api.fetchPosts, pageSize: 20);
 
 InfiniteListView<Post>(controller: controller, itemBuilder: ...);
@@ -76,7 +76,7 @@ controller.removeWhere((p) => p.id == id);   // remove items
 
 Cursor based API? The controller holds the loaded items, so the next page can depend on the last:
 
-```dart
+```
 late final controller = InfiniteListController<Post>(
   fetchPage: (_) => api.fetchPosts(after: controller.items.lastOrNull?.id),
 );
@@ -85,7 +85,7 @@ late final controller = InfiniteListController<Post>(
 ## Performance
 
 - Items are built lazily, only the visible ones plus a small buffer.
-- One page loads at a time, and a refresh discards a page that was still loading.
+- One-page loads at a time, and a refresh discards a page that was still loading.
 - Only the list rebuilds when state changes, not the screen around it.
 - Set `itemKey` if items can be inserted, removed or reordered.
 - Avoid `shrinkWrap` on long lists. It builds every item. Put the list in an `Expanded` instead.
