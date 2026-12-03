@@ -169,6 +169,33 @@ void main() {
     expect(find.text("Item 0"), findsOneWidget);
   });
 
+  testWidgets("does not dispose a controller that is swapped out", (
+    tester,
+  ) async {
+    final controller = InfiniteListController<int>(
+      pageSize: 5,
+      fetchPage: (page) async => [1, 2],
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(InfiniteListView<int>(controller: controller, itemBuilder: _row)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      _app(
+        InfiniteListView<int>(
+          pageSize: 5,
+          fetchPage: (page) async => [3],
+          itemBuilder: _row,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    controller.insert(0, 0);
+    expect(controller.items.first, 0);
+  });
+
   testWidgets("keeps item state when items move with itemKey", (tester) async {
     final controller = InfiniteListController<int>(
       pageSize: 5,
