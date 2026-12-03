@@ -1,0 +1,15 @@
+.DS_Store
+.dart_tool/
+.packages
+.pub/
+build/
+.idea/
+doc/
+pubspec.lock
+*.iml
+
+example/android/
+example/ios/
+example/web/
+example/build/
+example/analysis_options.yaml
