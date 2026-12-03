@@ -1,16 +1,19 @@
-import 'package:example/screens/home.dart';
+import 'package:example/features/products/products_screen.dart';
 import 'package:flutter/material.dart';
 
-void main() => runApp(const InfiniteListViewExampleApp());
+void main() => runApp(const ExampleApp());
 
-class InfiniteListViewExampleApp extends StatelessWidget {
-  const InfiniteListViewExampleApp({Key? key}) : super(key: key);
+class ExampleApp extends StatelessWidget {
+  const ExampleApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: "Infinite ListView Example",
-      home: HomeScreen(),
+    return MaterialApp(
+      title: "Infinite ListView",
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+      ),
+      home: const ProductsScreen(),
     );
   }
 }
