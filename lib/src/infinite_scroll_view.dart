@@ -86,9 +86,8 @@ class InfiniteScrollView<T> extends StatefulWidget {
 
 class _InfiniteScrollViewState<T> extends State<InfiniteScrollView<T>> {
   late InfiniteListController<T> _controller;
+  late bool _ownsController;
   bool _isLoadScheduled = false;
-
-  bool get _ownsController => widget.controller == null;
 
   @override
   void initState() {
@@ -112,6 +111,7 @@ class _InfiniteScrollViewState<T> extends State<InfiniteScrollView<T>> {
   }
 
   void _attachController() {
+    _ownsController = widget.controller == null;
     _controller =
         widget.controller ??
         InfiniteListController<T>(
