@@ -1,132 +1,101 @@
-# Infinite Listview Package
+# infinite_listview_package
 
-A Flutter package for building paginated infinite scroll lists. Handles loading, errors, retries,
-and pagination out of the box.
+Infinite scroll for Flutter. Give it a function that loads one page. It handles paging, loading,
+empty and error states, retry and pull to refresh.
 
-[pub.dev](https://pub.dev/packages/infinite_listview_package) · [install](https://pub.dev/packages/infinite_listview_package/install)
+<img src="screenshots/demo.gif" alt="Demo" width="260"/>
 
----
+## Install
 
-## Quick start
+```sh
+flutter pub add infinite_listview_package
+```
 
-Extend `InfiniteListView<T>` and implement two methods:
+## Use
 
 ```dart
-class UserList extends InfiniteListView<User> {
-  const UserList({super.key});
-
-  @override
-  Widget getItemWidget(User item) => ListTile(title: Text(item.name));
-
-  @override
-  Future<List<User>> getListData(int? pageNumber) =>
-      ApiService.fetchUsers(page: pageNumber);
-}
-```
-
-Return an empty list from `getListData` to signal end of data. Throw to signal an error — tapping
-the error widget retries automatically.
-
----
-
-## Constructor parameters
-
-| Parameter           | Type                      | Default | Description                                          |
-|---------------------|---------------------------|---------|------------------------------------------------------|
-| `scrollController`  | `ScrollController?`       | `null`  | Programmatic scrolling (e.g. scroll-to-top)          |
-| `padding`           | `EdgeInsetsGeometry?`     | `null`  | Padding around list content                          |
-| `physics`           | `ScrollPhysics?`          | `null`  | Scroll physics (e.g. `NeverScrollableScrollPhysics`) |
-| `shrinkWrap`        | `bool`                    | `false` | Shrink-wrap list contents                            |
-| `nextPageThreshold` | `int`                     | `5`     | Items from end that triggers next page fetch         |
-| `headerWidget`      | `Widget?`                 | `null`  | Widget above the first item, scrolls with list       |
-| `onAllItemsLoaded`  | `VoidCallback?`           | `null`  | Called once when no more pages remain                |
-| `onError`           | `void Function(dynamic)?` | `null`  | Called on every fetch or refresh error               |
-
----
-
-## Overridable methods
-
-Override any of these to customise the UI:
-
-```
-// UI states
-Widget getLoadingWidget() // initial full-screen spinner
-
-Widget getPaginationLoadingWidget() // bottom spinner between pages
-
-Widget getEmptyStateWidget() // shown when first page is empty
-
-Widget getErrorWidget(dynamic error) // full-screen error (tap to retry)
-
-Widget getPaginationErrorWidget(dynamic error) // inline error (tap to retry)
-
-// Behaviour
-Widget? getSeparatorWidget() // divider between items — null means none
-
-bool enablePullToRefresh() // return false to disable pull-to-refresh
-```
-
----
-
-## Examples
-
-**Dividers between items**
-
-```
-@override
-Widget? getSeparatorWidget() => const Divider(height: 1);
-```
-
-**Nested inside a Column**
-
-```
-UserList(
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
+InfiniteListView<Post>(
+  fetchPage: (page) => api.fetchPosts(page: page),
+  itemBuilder: (context, post, index) => ListTile(title: Text(post.title)),
 )
 ```
 
-**Scroll to top button**
+`page` starts at 1. Return an empty list when there is nothing more, or throw to show the error
+state. Pass `pageSize` to stop after a short page without one extra request.
 
-```
-final _controller = ScrollController();
+Use `InfiniteGridView` the same way, with a `gridDelegate`.
 
-UserList(
-    scrollController: _controller
+## Customize
+
+Every state has a builder. Skip the ones you do not need.
+
+```dart
+InfiniteListView<Post>(
+  fetchPage: api.fetchPosts,
+  pageSize: 20,
+  itemKey: (post) => post.id,
+  itemBuilder: (context, post, index) => PostTile(post),
+  separatorBuilder: (context, index) => const Divider(height: 1),
+  loadingBuilder: (context) => const PostsSkeleton(),
+  emptyBuilder: (context) => const Text("No posts yet"),
+  errorBuilder: (context, error, retry) => ErrorView(onRetry: retry),
+  endBuilder: (context) => const Text("You reached the end"),
+  onError: (error, stackTrace) => log.error(error, stackTrace),
 )
-    
-// elsewhere:
-_controller.animateTo(
-    0,
-    duration: const Duration(milliseconds: 300),
-    curve: Curves.easeOut,
+```
+
+| Parameter                              | What it does                                         |
+|----------------------------------------|------------------------------------------------------|
+| `loadingBuilder`                       | First page is loading                                |
+| `emptyBuilder`                         | First page returned nothing                          |
+| `errorBuilder(context, error, retry)`  | First page failed                                    |
+| `pageLoadingBuilder`                   | Next page is loading                                 |
+| `pageErrorBuilder(context, error, retry)` | Next page failed, shown below the items           |
+| `endBuilder`                           | All pages loaded                                     |
+| `header`                               | Scrolls with the list, above the items               |
+| `itemKey`                              | Keeps item state when items move or are removed      |
+| `nextPageThreshold`                    | Items before the end that start the next load (5)    |
+| `pullToRefresh`                        | Pull down to reload (on)                             |
+| `scrollController`, `padding`, `physics`, `scrollDirection`, `reverse`, `shrinkWrap` | Same as `ListView` |
+
+## Control it from outside
+
+Create an `InfiniteListController` to refresh, reset, or edit the list. Keep it in a `State` and
+dispose it.
+
+```dart
+final controller = InfiniteListController<Post>(fetchPage: api.fetchPosts, pageSize: 20);
+
+InfiniteListView<Post>(controller: controller, itemBuilder: ...);
+
+controller.refresh();                        // reload, keep items until the new page arrives
+controller.reset();                          // clear and reload, for a new search term
+controller.insert(0, newPost);               // add an item
+controller.removeWhere((p) => p.id == id);   // remove items
+```
+
+Cursor based API? The controller holds the loaded items, so the next page can depend on the last:
+
+```dart
+late final controller = InfiniteListController<Post>(
+  fetchPage: (_) => api.fetchPosts(after: controller.items.lastOrNull?.id),
 );
 ```
 
-**Error reporting**
+## Performance
 
-```
-UserList(
-    onError: (error) => FirebaseCrashlytics.instance.recordError(error,null),
-)
-```
+- Items are built lazily, only the visible ones plus a small buffer.
+- One page loads at a time, and a refresh discards a page that was still loading.
+- Only the list rebuilds when state changes, not the screen around it.
+- Set `itemKey` if items can be inserted, removed or reordered.
+- Avoid `shrinkWrap` on long lists. It builds every item. Put the list in an `Expanded` instead.
+- Keep `itemBuilder` cheap and use `const` widgets where you can.
 
-**End-of-list banner**
+## Migrating from 1.x
 
-```
-UserList(
-    onAllItemsLoaded: () => setState(() => _showEndBanner = true),
-)
-```
+1.x used subclassing (`getItemWidget`, `getListData`). See the
+[changelog](CHANGELOG.md) for the one to one mapping.
 
-**Header that scrolls with the list**
+## License
 
-```
-UserList(
-    headerWidget: Text('$_total results'),
-)
-```
-
----
-
-Feedback and issues welcome on [GitHub](https://github.com).
+MIT
